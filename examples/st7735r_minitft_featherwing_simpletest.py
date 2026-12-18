@@ -6,8 +6,11 @@ This test will initialize the display using displayio and draw a solid green
 background, a smaller purple rectangle, and some yellow text.
 """
 
+import sys
+
 import board
 import displayio
+import supervisor
 import terminalio
 from adafruit_display_text import label
 from adafruit_seesaw.seesaw import Seesaw
@@ -15,8 +18,11 @@ from fourwire import FourWire
 
 from adafruit_st7735r import ST7735R
 
-# Release any resources currently in use for the displays
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 reset_pin = 8
 i2c = board.I2C()  # uses board.SCL and board.SDA
@@ -32,6 +38,9 @@ display_bus = FourWire(spi, command=tft_dc, chip_select=tft_cs)
 
 ss.digital_write(reset_pin, True)
 display = ST7735R(display_bus, width=160, height=80, colstart=24, rotation=270, bgr=True)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 # Make the display context
 splash = displayio.Group()
